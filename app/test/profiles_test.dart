@@ -77,7 +77,9 @@ void main() {
   test('the privacy gate refuses an engine whose terms are unverified', () {
     final EngineProfile unverified = EngineProfile.fromJson(
       _with(<String, Object?>{
-        'privacy': _privacy(<String, Object?>{'terms_checked_on': 'unverified'}),
+        'privacy': _privacy(<String, Object?>{
+          'terms_checked_on': 'unverified',
+        }),
       }),
     );
     expect(unverified.assertOpenable, throwsA(isA<PrivacyGateException>()));
