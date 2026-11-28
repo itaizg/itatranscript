@@ -37,7 +37,9 @@ def validate_profile(profile: EngineProfile) -> None:
 
 
 def assert_openable(profile: EngineProfile) -> None:
-    """Refuse engines with unverified terms, that keep audio, or train on it with no opt-out (FR-020).
+    """Refuse engines whose privacy terms are unsafe (FR-020).
+
+    Refused: unverified terms, retained audio, or training on audio with no opt-out.
 
     ``opt_out_required: true`` means a vendor opt-out exists and must be applied.
     """
