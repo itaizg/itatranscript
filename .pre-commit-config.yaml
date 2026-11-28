@@ -12,7 +12,7 @@ repos:
         entry: uv run --project bench ty check --project bench
         language: system
         pass_filenames: false
-        files: ^bench/
+        files: ^bench/(src|tests)/
       - id: dart-format
         name: dart format
         entry: dart format --set-exit-if-changed
