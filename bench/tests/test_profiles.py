@@ -16,7 +16,7 @@ from itabench.profiles import (
 
 
 def _profile(
-    shared: Path, privacy_over: dict[str, bool] | None = None, **over: object
+    shared: Path, privacy_over: dict[str, bool | str] | None = None, **over: object
 ) -> EngineProfile:
     base = load_engines(shared / "engines.yaml")["google-stt-he"].model_dump()
     privacy = {**dict(base["privacy"]), **(privacy_over or {})}
