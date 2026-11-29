@@ -95,10 +95,14 @@ jobs:
           IOS_MAJOR: ${{ matrix.ios }}
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, os, sys
+          import json, os, re, sys
           major = os.environ['IOS_MAJOR']
           devices = json.load(sys.stdin)['devices']
-          keys = sorted((k for k in devices if '.iOS-' + major + '-' in k), key=lambda k: [int(x) for x in k.rsplit('iOS-', 1)[1].split('-')])
+          # Plain runtimes only (iOS-27-2); device-specific variants like iOS-27-2-iPhone19-4 are skipped.
+          keys = sorted(
+              (k for k in devices if re.search(r'\.iOS-' + major + r'-\d+\Z', k)),
+              key=lambda k: int(k.rsplit('-', 1)[1]),
+          )
           for k in reversed(keys):
               for d in devices[k]:
                   if d['name'].startswith('iPhone') and d['isAvailable']:
