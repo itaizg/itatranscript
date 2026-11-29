@@ -71,25 +71,26 @@ jobs:
             runner: xcode-27
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    # The iOS build needs lib/main.dart, which arrives with the app code (5/5).
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: 3.50.0
           channel: stable
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         run: |
           xcodebuild -version
           xcrun simctl list runtimes
         name: toolchain
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         run: flutter pub get
         working-directory: app
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         run: flutter build ios --config-only --no-codesign && pod install --project-directory=ios
         working-directory: app
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         env:
           IOS_MAJOR: ${{ matrix.ios }}
         run: |
