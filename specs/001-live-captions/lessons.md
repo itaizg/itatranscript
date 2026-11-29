@@ -25,3 +25,6 @@ Surprises, recorded as they happen (constitution XX).
   was checked with a throwaway executable instead; the XCTest files are written and run in CI
   (macOS runner has Xcode).
 - **Swift `.build/` was not git-ignored**; added to `.gitignore` with the other native build dirs.
+
+- **A pinned binary host can disappear.** `onnxruntime` 1.4.1 pinned an `onnxruntime-c` zip on a Microsoft storage host that now 404s; its replacement fork pointed at a host with a bad certificate. Check that a dependency's native binaries are hosted somewhere stable (GitHub releases, a package registry) before choosing it, and run the platform build in CI from the first commit that adds the dependency.
+- **Probe on the real runner.** One throwaway workflow on the real runner image answered in minutes what guessing did not: which Xcode and simulator runtimes exist, and which download hosts work.

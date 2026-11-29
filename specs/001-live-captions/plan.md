@@ -19,7 +19,7 @@ There are two tracks, joined by **one language-neutral shared definition** in `s
 
 **Primary Dependencies**:
 - Harness: `pydantic` v2 (frozen models), `jiwer`, `numpy`, `soundfile`, `websockets`/vendor SDKs, `silero-vad` (ONNX), `pyrnnoise`, `deepfilternet`, `faster-whisper` (ivrit.ai checkpoint, used as-is), `typer`, `jsonschema` (tests only). Dev tools: `ruff`, `ty`, `pytest`, `pre-commit`.
-- App: `web_socket_channel`, `flutter_secure_storage`, `share_plus`, `battery_plus`, `connectivity_plus`, `path_provider`, `onnxruntime` (Silero VAD, the same model file as the harness), `json_schema` (dev, for contract tests), `logging`.
+- App: `web_socket_channel`, `flutter_secure_storage`, `share_plus`, `battery_plus`, `connectivity_plus`, `path_provider`, `flutter_onnxruntime` (Silero VAD, the same model file as the harness), `json_schema` (dev, for contract tests), `logging`.
 - Native: `AVAudioEngine` voice processing, `SpeechAnalyzer`/`SFSpeechRecognizer`, WidgetKit `ControlWidget` and App Intents.
 
 **Storage**:

@@ -59,7 +59,17 @@ jobs:
         run: swift test
         working-directory: bench/tools/apple-speech
   ios-test:
-    runs-on: macos-15
+    name: ios-test (iOS ${{ matrix.ios }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Deployment target is 26.0. iOS 26 runs on the Xcode 26 image, iOS 27 on the Xcode 27 image.
+          - ios: "26"
+            runner: macos-26
+          - ios: "27"
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -69,13 +79,33 @@ jobs:
           flutter-version: 3.50.0
           channel: stable
       - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+        name: toolchain
+      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
         run: flutter pub get
         working-directory: app
       - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
         run: flutter build ios --config-only --no-codesign && pod install --project-directory=ios
         working-directory: app
       - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
-        run: xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=iPhone 16'
+        env:
+          IOS_MAJOR: ${{ matrix.ios }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, os, sys
+          major = os.environ['IOS_MAJOR']
+          devices = json.load(sys.stdin)['devices']
+          keys = sorted((k for k in devices if '.iOS-' + major + '-' in k), key=lambda k: [int(x) for x in k.rsplit('iOS-', 1)[1].split('-')])
+          for k in reversed(keys):
+              for d in devices[k]:
+                  if d['name'].startswith('iPhone') and d['isAvailable']:
+                      print(d['udid']); raise SystemExit
+          raise SystemExit('no iPhone simulator for iOS ' + major)
+          ")
+          echo "Using simulator $UDID"
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination "id=$UDID"
         working-directory: app/ios
   android-helper-test:
     runs-on: ubuntu-latest
