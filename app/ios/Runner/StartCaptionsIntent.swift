@@ -6,7 +6,6 @@ import AppIntents
 /// starts the session. One tap plus Face ID is within the 2-tap budget.
 ///
 /// NOTE: written without Xcode on the authoring machine, so it has not been compiled yet.
-@available(iOS 17.0, *)
 struct StartCaptionsIntent: AppIntent {
   static let title: LocalizedStringResource = "Start captions"
   static let description = IntentDescription("Opens Itatranscript and starts live captions.")
