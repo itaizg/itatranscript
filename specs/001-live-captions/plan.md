@@ -19,7 +19,7 @@ There are two tracks, joined by **one language-neutral shared definition** in `s
 
 **Primary Dependencies**:
 - Harness: `pydantic` v2 (frozen models), `jiwer`, `numpy`, `soundfile`, `websockets`/vendor SDKs, `silero-vad` (ONNX), `pyrnnoise`, `deepfilternet`, `faster-whisper` (ivrit.ai checkpoint, used as-is), `typer`, `jsonschema` (tests only). Dev tools: `ruff`, `ty`, `pytest`, `pre-commit`.
-- App: `web_socket_channel`, `flutter_secure_storage`, `share_plus`, `battery_plus`, `connectivity_plus`, `path_provider`, `onnxruntime` (Silero VAD, the same model file as the harness), `json_schema` (dev, for contract tests), `logging`.
+- App: `web_socket_channel`, `flutter_secure_storage`, `share_plus`, `battery_plus`, `connectivity_plus`, `path_provider`, `flutter_onnxruntime` (Silero VAD, the same model file as the harness), `json_schema` (dev, for contract tests), `logging`.
 - Native: `AVAudioEngine` voice processing, `SpeechAnalyzer`/`SFSpeechRecognizer`, WidgetKit `ControlWidget` and App Intents.
 
 **Storage**:
@@ -35,7 +35,7 @@ There are two tracks, joined by **one language-neutral shared definition** in `s
 - Pre-commit: ruff check/format, ty, dart format, dart analyze (strict-casts, strict-inference, strict-raw-types).
 - GitHub Actions CI: pre-commit on all files, `uv run pytest`, `flutter test`. Least-privilege permissions, pinned actions, no secrets.
 
-**Target Platform**: iOS 26 on Itai's iPhone (v1). The harness runs on macOS. The Android device or emulator is used only as a Phase 0 baseline. Android/macOS app builds are post-v1.
+**Target Platform**: iOS 26 and iOS 27 on Itai's iPhone (v1; deployment target 26.0, built with the iOS 27 SDK). The harness runs on macOS. The Android device or emulator is used only as a Phase 0 baseline. Android/macOS app builds are post-v1.
 
 **Project Type**: mobile app plus a CLI benchmark tool.
 

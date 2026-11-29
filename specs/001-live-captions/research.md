@@ -8,6 +8,8 @@ These are the Phase 0 decisions for [plan.md](plan.md) (rev 2, checked against c
 - **Rationale**: one codebase for iOS → Android → macOS. Every hard iOS piece is native in any stack anyway.
 - **Alternatives**: React Native (weaker on macOS, and per-line right-to-left layout for mixed Hebrew/English captions takes extra work); Swift only (means rewriting for Android); PWA (can't capture while locked, so it fails FR-022 and SC-008). TypeScript inside the Flutter app (WebView or an embedded JavaScript engine) was also rejected: it adds a runtime and battery cost, and it would be a third copy of shared logic.
 - **Decision record (2026-11-18)**: Itai chose a Flutter-only spike and updated MISSION step 6 to match. There's no React Native comparison.
+- **ONNX Runtime on iOS (2026-11-29)**: the `onnxruntime` pub package (last release 2024-03) pins `onnxruntime-c 1.15.1`, whose zip was hosted on `onnxruntimepackages.z14.web.core.windows.net`. That host now returns 404, so `pod install` failed on CI. `onnxruntime_v2` (pod `onnxruntime-c 1.23.0`, `download.onnxruntime.ai`) also fails: the host serves a certificate that doesn't match its name (`curl: (60)`). Decision: `flutter_onnxruntime` (ORT 1.28.0), whose iOS binary comes through Swift Package Manager from GitHub. The iOS project uses SwiftPM only: there is no `Podfile`, because any CocoaPods integration makes the plugin's podspec fetch `onnxruntime-c` from the broken host again. Its API is async (method channel), so `VadModel.probability` is a `Future`.
+- **iOS versions (2026-11-29)**: v1 supports iOS 26 and iOS 27 (deployment target 26.0). CI runs both: iOS 26 on the `macos-26` image (Xcode 26.6, iOS 26.2/26.4/26.5 simulators) and iOS 27 on the `xcode-27` image. `macos-26` has no Xcode 27.
 - **Spike (first Phase 1 task)**: a Flutter iOS app streams 16 kHz PCM from a native `AVAudioEngine` tap over a platform channel into a WebSocket engine, and keeps running while locked.
   - Pass: the delay the app adds is ≤ 150 ms, and capture survives 10 min locked.
   - Fail: stop. Per the constitution, a different stack needs an amendment before any code is written.
@@ -50,7 +52,7 @@ These are the Phase 0 decisions for [plan.md](plan.md) (rev 2, checked against c
 
 ## R-5 VAD and noise suppression (MISSION: "mic → VAD/noise suppression → winning engine")
 
-- **Decision, app (required)**: native `AVAudioEngine` with `setVoiceProcessingEnabled(true)` (OS noise suppression, implementation ladder rung 2) → the `SpeechGate` running the shared Silero VAD ONNX in Dart via `onnxruntime`. Only speech frames plus padding reach the engine.
+- **Decision, app (required)**: native `AVAudioEngine` with `setVoiceProcessingEnabled(true)` (OS noise suppression, implementation ladder rung 2) → the `SpeechGate` running the shared Silero VAD ONNX in Dart via `flutter_onnxruntime`. Only speech frames plus padding reach the engine.
 - **Decision, harness**: cleanup variants are `none`, `rnnoise`, `deepfilternet` and `voiceproc` (the same Apple voice processing, run through the Swift helper on the Mac). Each runs with the VAD gate on and off, so the pipeline the app ships is benchmarked (MISSION Phase 0 step 4).
 - **Rationale**: VAD is part of the mission's mandated pipeline. It defines utterances for latency (R-3) and is the main protection against made-up text on silence (SC-004).
 - **Shared**: VAD thresholds and padding live in `shared/pipeline.yaml`. Tuning changes that file only.

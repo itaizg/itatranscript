@@ -59,23 +59,58 @@ jobs:
         run: swift test
         working-directory: bench/tools/apple-speech
   ios-test:
-    runs-on: macos-15
+    name: ios-test (iOS ${{ matrix.ios }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Deployment target is 26.0. iOS 26 runs on the Xcode 26 image, iOS 27 on the Xcode 27 image.
+          - ios: "26"
+            runner: macos-26
+          - ios: "27"
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    # The iOS build needs lib/main.dart, which arrives with the app code (5/5).
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: 3.50.0
           channel: stable
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
+      - if: hashFiles('app/lib/main.dart') != ''
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+        name: toolchain
+      - if: hashFiles('app/lib/main.dart') != ''
         run: flutter pub get
         working-directory: app
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
-        run: flutter build ios --config-only --no-codesign && pod install --project-directory=ios
+      - if: hashFiles('app/lib/main.dart') != ''
+        run: flutter build ios --config-only --no-codesign
         working-directory: app
-      - if: hashFiles('app/ios/Runner.xcworkspace/contents.xcworkspacedata') != ''
-        run: xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=iPhone 16'
+      - if: hashFiles('app/lib/main.dart') != ''
+        env:
+          IOS_MAJOR: ${{ matrix.ios }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, os, re, sys
+          major = os.environ['IOS_MAJOR']
+          devices = json.load(sys.stdin)['devices']
+          # Plain runtimes only (iOS-27-2); device-specific variants like iOS-27-2-iPhone19-4 are skipped.
+          keys = sorted(
+              (k for k in devices if re.search(r'\.iOS-' + major + r'-\d+\Z', k)),
+              key=lambda k: int(k.rsplit('-', 1)[1]),
+          )
+          for k in reversed(keys):
+              for d in devices[k]:
+                  if d['name'].startswith('iPhone') and d['isAvailable']:
+                      print(d['udid']); raise SystemExit
+          raise SystemExit('no iPhone simulator for iOS ' + major)
+          ")
+          echo "Using simulator $UDID"
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination "id=$UDID"
         working-directory: app/ios
   android-helper-test:
     runs-on: ubuntu-latest
