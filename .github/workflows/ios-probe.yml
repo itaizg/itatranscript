@@ -10,46 +10,26 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: toolchain
-        continue-on-error: true
-        run: |
-          sw_vers
-          xcodebuild -version
-          ls /Applications | grep -i xcode
-          xcrun simctl list runtimes
-          xcrun simctl list devicetypes | grep -i iphone
       - name: pod sources
         continue-on-error: true
         run: |
-          for v in 1.23.0 1.28.0; do
-            echo "== onnxruntime-c $v"; curl -sIL "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-$v.zip" | head -5
+          for v in 1.23.0 1.24.3 1.28.0; do
+            echo "== onnxruntime-c $v: $(curl -s -o /dev/null -L -w '%{http_code}' --max-time 30 https://download.onnxruntime.ai/pod-archive-onnxruntime-c-$v.zip)"
           done
-          pod spec cat onnxruntime-c --version=1.28.0 || true
-          pod spec cat onnxruntime-c --version=1.23.0 || true
+          ls /Applications | grep -i xcode | tr '\n' ' '
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           flutter-version: 3.50.0
           channel: stable
-      - name: stub onnxruntime
+      - name: 2A pub get + pod install
         continue-on-error: true
         run: |
           cd app
-          sed -i '/^  onnxruntime:/d' pubspec.yaml
-          cat > lib/gate/silero_onnx_model.dart <<'DART'
-          import 'dart:typed_data';
-          import 'speech_gate.dart';
-          class SileroOnnxModel implements VadModel {
-            SileroOnnxModel(Uint8List modelBytes);
-            @override
-            double probability(Float32List chunk) => 0;
-          }
-          DART
           flutter pub get
-      - name: pod install + test (current settings)
+          flutter build ios --config-only --no-codesign
+          pod install --project-directory=ios 2>&1 | grep -v "CDN:" | tail -40
+      - name: xcodebuild test on iOS 26.5
         continue-on-error: true
         run: |
-          cd app
-          flutter build ios --config-only --no-codesign
-          pod install --project-directory=ios
-          cd ios
-          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=iPhone 17' 2>&1 | tail -150
+          cd app/ios
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' 2>&1 | grep -E "error:|warning: .*Swift|Test Suite|Test Case|\*\* TEST|SDK|Executed" | head -120

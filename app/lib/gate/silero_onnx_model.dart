@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:onnxruntime/onnxruntime.dart';
+import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 
 import 'speech_gate.dart';
 
