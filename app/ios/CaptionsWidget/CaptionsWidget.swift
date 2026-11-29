@@ -8,7 +8,6 @@ import WidgetKit
 /// NOTE: written without Xcode on the authoring machine. This folder is NOT part of the Xcode
 /// project yet: add a Widget Extension target named `CaptionsWidget` in Xcode (File ▸ New ▸
 /// Target), include this file and `Runner/StartCaptionsIntent.swift` in it, then build.
-@available(iOS 18.0, *)
 struct StartCaptionsControl: ControlWidget {
   static let kind = "dev.itai.itatranscript.StartCaptions"
 
@@ -41,7 +40,6 @@ struct StartCaptionsProvider: TimelineProvider {
   }
 }
 
-@available(iOS 17.0, *)
 struct StartCaptionsLockScreenWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(
@@ -62,6 +60,6 @@ struct StartCaptionsLockScreenWidget: Widget {
 struct CaptionsWidgetBundle: WidgetBundle {
   var body: some Widget {
     StartCaptionsLockScreenWidget()
-    if #available(iOS 18.0, *) { StartCaptionsControl() }
+    StartCaptionsControl()
   }
 }
