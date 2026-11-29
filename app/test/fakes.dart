@@ -78,7 +78,7 @@ class SwitchableModel implements VadModel {
   double level = 0.9;
 
   @override
-  double probability(Float32List chunk) => level;
+  Future<double> probability(Float32List chunk) async => level;
 }
 
 /// An engine the test drives by hand.

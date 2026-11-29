@@ -226,7 +226,7 @@ class SessionController {
       return;
     }
     final bool wasInSpeech = gate.inSpeech;
-    for (final AudioFrame f in gate.push(frame)) {
+    for (final AudioFrame f in await gate.push(frame)) {
       await engine.pushAudio(f);
       if (_state == SessionState.starting) {
         _emit(SessionState.live);

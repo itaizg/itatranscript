@@ -10,7 +10,7 @@ const int kVadChunk = 512;
 /// Speech probability for one 512-sample chunk of 16 kHz audio in [-1, 1].
 abstract interface class VadModel {
   /// Returns the probability that [chunk] holds speech; the model keeps its own state.
-  double probability(Float32List chunk);
+  Future<double> probability(Float32List chunk);
 }
 
 /// Streaming VAD gate (same state machine as the harness): drops silence, keeps padded speech,
@@ -78,8 +78,19 @@ class SpeechGate {
     _tailUntilMs = _lastSpeechEndMs + _cfg.padMs;
   }
 
+  Future<void> _tail = Future<void>.value();
+
   /// Feeds one frame and returns the frames to pass on to the engine.
-  List<AudioFrame> push(AudioFrame frame) {
+  ///
+  /// Calls are queued, so frames are always processed in the order they were pushed even though
+  /// the model answers asynchronously.
+  Future<List<AudioFrame>> push(AudioFrame frame) {
+    final Future<List<AudioFrame>> result = _tail.then((_) => _push(frame));
+    _tail = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  Future<List<AudioFrame>> _push(AudioFrame frame) async {
     final ByteData bytes = ByteData.sublistView(frame.pcm);
     final int count = frame.pcm.length ~/ 2;
     final Float32List merged = Float32List(_samples.length + count)
@@ -93,7 +104,7 @@ class SpeechGate {
     int offset = 0;
     while (_samples.length - offset >= kVadChunk) {
       _step(
-        _model.probability(
+        await _model.probability(
           Float32List.sublistView(_samples, offset, offset + kVadChunk),
         ),
       );

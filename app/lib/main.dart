@@ -76,7 +76,7 @@ Future<void> main() async {
         )
       : '';
   final Clock clock = SystemClock();
-  final SileroOnnxModel model = SileroOnnxModel(modelBytes);
+  final SileroOnnxModel model = await SileroOnnxModel.load(modelBytes);
   final AdapterRegistry registry = AdapterRegistry(<String, AdapterFactory>{
     'apple_speech': (EngineProfile p, Clock c) => AppleSpeechAdapter(),
     'android_speech': (EngineProfile p, Clock c) => AndroidSpeechAdapter(),

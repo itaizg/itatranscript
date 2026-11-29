@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:itatranscript/engines/profiles.dart';
-import 'package:itatranscript/gate/silero_onnx_model.dart';
 import 'package:itatranscript/gate/speech_gate.dart';
 import 'package:itatranscript/models/audio_frame.dart';
 import 'package:itatranscript/models/pipeline_config.dart';
@@ -17,7 +15,7 @@ class ReplayModel implements VadModel {
   int _i = 0;
 
   @override
-  double probability(Float32List chunk) => _probs[_i++];
+  Future<double> probability(Float32List chunk) async => _probs[_i++];
 }
 
 void main() {
@@ -32,7 +30,7 @@ void main() {
   for (final String name in cases.keys) {
     test(
       '$name: the Dart gate matches the harness gate (spans and frames passed)',
-      () {
+      () async {
         final Map<String, Object?> c = asMap(cases[name]);
         final SpeechGate gate = SpeechGate(
           ReplayModel(<double>[
@@ -46,7 +44,7 @@ void main() {
           readWavPcm('fixtures/${c['wav']}'),
           tailMs: c['tail_ms']! as int,
         )) {
-          passed += gate.push(f).length;
+          passed += (await gate.push(f)).length;
         }
         gate.finish();
         final List<List<int>> expected = <List<int>>[
@@ -85,34 +83,7 @@ void main() {
     );
   });
 
-  test(
-    'the real Silero ONNX model gives the same spans (needs libonnxruntime)',
-    () {
-      late SileroOnnxModel model;
-      try {
-        model = SileroOnnxModel(readSharedBytes('models/silero_vad.onnx'));
-      } on ArgumentError catch (e) {
-        markTestSkipped(
-          'libonnxruntime is not loadable in flutter test: ${e.message}'
-              .split('\n')
-              .first,
-        );
-        return;
-      }
-      final SpeechGate gate = SpeechGate(model, config.vad);
-      for (final AudioFrame f in framesOf(
-        readWavPcm('fixtures/speech-short.wav'),
-        tailMs: 1000,
-      )) {
-        gate.push(f);
-      }
-      gate.finish();
-      final Map<String, Object?> c = asMap(cases['speech-short']);
-      final List<Object?> spans = asList(c['spans']);
-      expect(gate.spans.length, spans.length);
-      expect(gate.spans.first.onsetMs, asList(spans.first)[0]);
-      model.release();
-    },
-    skip: Platform.isWindows,
-  );
+  // The real Silero model runs through `flutter_onnxruntime`, a method-channel plugin, so it
+  // can't load in plain `flutter test`. The recorded probabilities above check the gate logic;
+  // the model itself is checked on the device (specs/001-live-captions/quickstart.md).
 }
