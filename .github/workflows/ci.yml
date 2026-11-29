@@ -88,7 +88,7 @@ jobs:
         run: flutter pub get
         working-directory: app
       - if: hashFiles('app/lib/main.dart') != ''
-        run: flutter build ios --config-only --no-codesign && pod install --project-directory=ios
+        run: flutter build ios --config-only --no-codesign
         working-directory: app
       - if: hashFiles('app/lib/main.dart') != ''
         env:
